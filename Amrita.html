@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Draggable To-Do List</title>
+<style>
+/* BODY & BACKGROUND */
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background-color: #f0f0f0;
+  background-image: radial-gradient(black 2px, transparent 2px);
+  background-size: 20px 20px;
+  overflow-y: auto; /* allow vertical scrolling */
+}
+
+/* DRAGGABLE CONTAINER */
+.todo-container {
+  position: absolute;
+  top: 60px;
+  left: 50px;
+  width: 400px;
+  padding: 20px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  display: flex;
+  flex-direction: column;
+  cursor: grab;
+  user-select: none;
+}
+
+.todo-container:active {
+  cursor: grabbing;
+}
+
+/* HEADER & FORM */
+h1 {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+form {
+  display: flex;
+  gap: 8px;
+}
+
+input[type="text"] {
+  flex-grow: 1;
+  padding: 10px;
+  font-size: 16px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+}
+
+button {
+  padding: 10px 16px;
+  font-size: 16px;
+  cursor: pointer;
+  border-radius: 4px;
+  border: 1px solid #888;
+  background: #eee;
+}
+
+/* TASK LIST */
+ul#task-list {
+  list-style: none;
+  padding-left: 0;
+  margin-top: 20px;
+}
+
+li {
+  background: #f5f5f5;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+li label {
+  flex-grow: 1;
+  margin-left: 10px;
+  user-select: none;
+}
+
+li input[type="checkbox"] {
+  transform: scale(1.3);
+  cursor: pointer;
+}
+
+.remove-btn {
+  margin-left: 10px;
+  padding: 6px 12px;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 6px;
+  border: 1px solid #888;
+  background: #eee;
+}
+
+li input[type="checkbox"]:checked + label {
+  text-decoration: line-through;
+  color: #888;
+}
+
+/* FOOTER */
+footer {
+  text-align: center;
+  font-size: 14px;
+  color: #777;
+  margin-top: 20px;
+}
+</style>
+</head>
+<body>
+
+<div class="todo-container" id="todo-container">
+  <h1>My To-Do List</h1>
+  <form id="todo-form">
+    <input type="text" id="task-input" placeholder="Enter a task" autocomplete="off" required>
+    <button type="submit">Add</button>
+  </form>
+
+  <ul id="task-list"></ul>
+
+  <footer>Made by Amrita 💖</footer>
+</div>
+
+<script>
+
+// Smooth Draggable Container//
+
+
+const container = document.getElementById('todo-container');
+let isDragging = false;
+let mouseOffsetX = 0;
+let mouseOffsetY = 0;
+
+container.addEventListener('mousedown', (e) => {
+  if (['BUTTON', 'INPUT', 'LABEL'].includes(e.target.tagName)) return;
+
+  isDragging = true;
+
+  const rect = container.getBoundingClientRect();
+  mouseOffsetX = e.clientX - rect.left;
+  mouseOffsetY = e.clientY - rect.top;
+
+  document.body.style.userSelect = 'none';
+});
+
+document.addEventListener('mousemove', (e) => {
+  if (!isDragging) return;
+
+  let newLeft = e.clientX - mouseOffsetX;
+  let newTop = e.clientY - mouseOffsetY;
+
+  // Horizontal constraint: prevent right overflow
+  const maxLeft = window.innerWidth - container.offsetWidth;
+  newLeft = Math.min(newLeft, maxLeft);
+
+  // Vertical constraint: prevent top above 0 or bottom beyond page
+  const maxTop = Math.max(document.body.scrollHeight - container.offsetHeight, 0);
+  newTop = Math.max(0, Math.min(newTop, maxTop));
+
+  container.style.left = newLeft + 'px';
+  container.style.top = newTop + 'px';
+});
+
+document.addEventListener('mouseup', () => {
+  if (isDragging) {
+    isDragging = false;
+    document.body.style.userSelect = 'auto';
+  }
+});
+
+// ==============================
+// To-Do List Functionality
+// ==============================
+
+const form = document.getElementById('todo-form');
+const taskInput = document.getElementById('task-input');
+const taskList = document.getElementById('task-list');
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const taskText = taskInput.value.trim();
+  if (!taskText) return;
+
+  const li = document.createElement('li');
+
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.id = `task-${Date.now()}`;
+
+  const label = document.createElement('label');
+  label.htmlFor = checkbox.id;
+  label.textContent = taskText;
+
+  const removeBtn = document.createElement('button');
+  removeBtn.textContent = 'Remove';
+  removeBtn.className = 'remove-btn';
+
+  li.appendChild(checkbox);
+  li.appendChild(label);
+  li.appendChild(removeBtn);
+  taskList.appendChild(li);
+
+  taskInput.value = '';
+
+  removeBtn.addEventListener('click', () => {
+    taskList.removeChild(li);
+  });
+});
+</script>
+
+</body>
+</html>
